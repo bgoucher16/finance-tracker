@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Import Expenses</h2>
+</div>
+
+<div class="form-card">
+    <h3>Upload CSV File</h3>
+    <p>Upload a CSV exported from this app or another file using the columns: Date, Category, Description, Amount.</p>
+
+    <form method="POST" action="{{ url_for('expenses.import_expenses') }}" enctype="multipart/form-data" class="auth-form">
+        <div class="form-group">
+            <label for="csv_file">Choose CSV File</label>
+            <input type="file" id="csv_file" name="csv_file" accept=".csv" required>
+        </div>
+
+        <button type="submit" class="btn-primary">Preview Import</button>
+    </form>
+</div>
+{% endblock %}

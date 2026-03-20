@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Monthly Budget</h2>
+</div>
+
+<div class="budget-grid">
+    <div class="summary-card">
+        <h3>Current Month</h3>
+        <p>{{ current_month }}/{{ current_year }}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Budget</h3>
+        <p>
+            {% if budget %}
+                ${{ '%.2f'|format(budget.budget_amount) }}
+            {% else %}
+                $0.00
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Spent</h3>
+        <p>${{ '%.2f'|format(total_spent) }}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Remaining</h3>
+        <p>${{ '%.2f'|format(remaining_budget) }}</p>
+    </div>
+</div>
+
+<div class="form-card">
+    <h3>{% if budget %}Update Budget{% else %}Set Budget{% endif %}</h3>
+
+    <form method="POST" action="{{ url_for('budgets.budget_page') }}" class="auth-form">
+        <div class="form-group">
+            <label for="budget_amount">Monthly Budget Amount</label>
+            <input
+                type="number"
+                step="0.01"
+                min="0"
+                id="budget_amount"
+                name="budget_amount"
+                value="{% if budget %}{{ budget.budget_amount }}{% endif %}"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn-primary">
+            {% if budget %}Update Budget{% else %}Save Budget{% endif %}
+        </button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Import Preview</h2>
+</div>
+
+<div class="table-card">
+    <p><strong>Valid rows ready to import:</strong> {{ valid_count }}</p>
+
+    {% if preview_rows %}
+        <table class="expense-table">
+            <thead>
+                <tr>
+                    <th>Row</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in preview_rows %}
+                    <tr class="{% if not row.is_valid %}invalid-row{% endif %}">
+                        <td>{{ row.row_number }}</td>
+                        <td>{{ row.date }}</td>
+                        <td>{{ row.category }}</td>
+                        <td>{{ row.description or "-" }}</td>
+                        <td>{{ row.amount }}</td>
+                        <td>
+                            {% if row.is_valid %}
+                                <span class="status-valid">Valid</span>
+                            {% else %}
+                                <span class="status-invalid">Invalid</span>
+                                <ul class="import-errors">
+                                    {% for error in row.errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="import-actions">
+            <form method="POST" action="{{ url_for('expenses.confirm_import_expenses') }}">
+                <button type="submit" class="btn-primary">Confirm Import</button>
+            </form>
+
+            <form method="POST" action="{{ url_for('expenses.cancel_import_expenses') }}">
+                <button type="submit" class="btn-danger">Cancel</button>
+            </form>
+        </div>
+    {% else %}
+        <p>No rows found.</p>
+    {% endif %}
+</div>
+{% endblock %}

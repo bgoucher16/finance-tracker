@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Dashboard</h2>
+
+<div class="dashboard-grid">
+
+    <div class="summary-card">
+        <h3>Total Spent</h3>
+        <p class="spent-amount">${{ '%.2f'|format(total_spent) }}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Budget</h3>
+        <p>${{ '%.2f'|format(budget_amount) }}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Remaining</h3>
+        <p class="{% if remaining_budget < 0 %}remaining-negative{% else %}remaining-positive{% endif %}">
+            ${{ '%.2f'|format(remaining_budget) }}
+        </p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Top Category</h3>
+        <p>
+            {% if top_category %}
+                {{ top_category }}
+            {% else %}
+                No expenses yet
+            {% endif %}
+        </p>
+        <button id="connectBankBtn" class="btn-primary">Connect Bank</button>
+    </div>
+
+</div>
+
+<div class="dashboard-section">
+    <div class="progress-card">
+        <div class="progress-header">
+            <h3>Budget Usage</h3>
+            <span>{{ '%.0f'|format(budget_progress) }}%</span>
+        </div>
+
+        <div class="progress-bar">
+            <div
+                class="progress-fill {% if budget_progress >= 100 %}progress-over{% endif %}"
+                style="width: {{ budget_progress }}%;"
+            ></div>
+        </div>
+
+        <div class="progress-labels">
+            <span>Spent: ${{ '%.2f'|format(total_spent) }}</span>
+            <span>Budget: ${{ '%.2f'|format(budget_amount) }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <div class="chart-card">
+        <h3>Spending by Category</h3>
+
+        <div class="chart-wrapper">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <div class="table-card">
+        <h3>Recent Expenses</h3>
+
+        {% if recent_expenses %}
+        <table class="expense-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for expense in recent_expenses %}
+                <tr>
+                    <td>{{ expense.transaction_date }}</td>
+                    <td>{{ expense.category.name }}</td>
+                    <td>{{ expense.description or "-" }}</td>
+                    <td>${{ '%.2f'|format(expense.amount) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No expenses yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+const ctx = document.getElementById("categoryChart");
+
+new Chart(ctx, {
+    type: "pie",
+    data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [{
+            data: {{ chart_values | tojson }}
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        const label = context.label || "";
+                        const value = Number(context.raw || 0);
+                        return `${label}: $${value.toFixed(2)}`;
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+<script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+<script>
+document.getElementById("connectBankBtn")?.addEventListener("click", async () => {
+    const tokenResponse = await fetch("/plaid/create_link_token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+    });
+
+    const tokenData = await tokenResponse.json();
+
+    const handler = Plaid.create({
+        token: tokenData.link_token,
+        onSuccess: async function(public_token, metadata) {
+            await fetch("/plaid/exchange_public_token", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ public_token })
+            });
+
+            alert("Bank connected successfully.");
+        }
+    });
+
+    handler.open();
+});
+</script>
+
+{% endblock %}

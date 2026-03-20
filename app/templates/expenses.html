@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Expenses</h2>
+
+    <div class="page-header-actions">
+        <a href="{{ url_for('expenses.import_expenses') }}" class="btn-secondary">
+            Import CSV
+        </a>
+        <a href="{{ url_for('expenses.export_expenses', category=selected_category, month=selected_month) }}" class="btn-secondary">
+            Export CSV
+        </a>
+        <a href="{{ url_for('expenses.add_expense') }}" class="btn-primary">
+            Add Expense
+        </a>
+    </div>
+</div>
+
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('expenses.expense_list') }}" class="filter-form">
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+                <option value="">All Categories</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}" {% if selected_category == category.id|string %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="month">Month</label>
+            <input type="month" id="month" name="month" value="{{ selected_month }}">
+        </div>
+
+        <button type="submit" class="btn-primary">Filter</button>
+    </form>
+</div>
+
+<div class="table-card">
+    {% if expenses %}
+        <table class="expense-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                    <tr>
+                        <td>{{ expense.transaction_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ expense.category.name }}</td>
+                        <td>{{ expense.description or '—' }}</td>
+                        <td>${{ '%.2f'|format(expense.amount) }}</td>
+                        <td class="action-buttons">
+                            <a href="{{ url_for('expenses.edit_expense', expense_id=expense.id) }}" class="btn-secondary">Edit</a>
+
+                            <form 
+                                method="POST"
+                                action="{{ url_for('expenses.delete_expense', expense_id=expense.id) }}"
+                                class="delete-expense-form" style="display:inline;">
+                                <button type="submit" class="btn-danger">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No expenses found yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
